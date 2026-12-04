@@ -6,12 +6,16 @@ BLACK_BG='\e[40m'
 RESET='\e[0m'
 
 # Define local directories
-WAD_DIR="$HOME/Games/Doom + Doom 2"
-HH_DIR="$HOME/Games/Heretic + Hexen"
+WAD_DIR="$HOME/Games/Crispy Doom/Doom + Doom 2"
+HH_DIR="$HOME/Games/Crispy Doom/Heretic + Hexen"
 
 # Define Steam directories for scanning
 STEAM_DOOM_DIR="$HOME/.local/share/Steam/steamapps/common/Ultimate Doom/rerelease"
 STEAM_HH_DIR="$HOME/.local/share/Steam/steamapps/common/Heretic + Hexen"
+
+# Define gog directories for scanning
+GOG_DOOM_DIR="$HOME/Games/gog/id"
+GOG_HH_DIR="$HOME/Games/gog/raven"
 
 # Define mod sub-directories
 DOOM1_PWAD_DIR="$WAD_DIR/doom1_mods"
@@ -28,10 +32,11 @@ mkdir -p "$HEXEN_PWAD_DIR"
 # ==========================================
 #               WAD SCANNER
 # ==========================================
-DOOM_WADS=("doom.wad" "doom2.wad" "plutonia.wad" "tnt.wad" "sigil.wad" "sigil2.wad" "nerve.wad" "id1.wad")
-HH_WADS=("heretic.wad" "heretic_fr.wad" "hexen.wad" "hexdd.wad" "hexen_vog.wad")
+DOOM_WADS=("doom.wad" "doom2.wad" "plutonia.wad" "tnt.wad" "masterlevels.wad" "sigil.wad" "sigil2.wad" "nerve.wad")
+HH_WADS=("heretic.wad" "heretic_fr.wad" "hexen.wad" "hexdd.wad")
 
 steam_detected=false
+gog_detected=false
 files_copied=false
 
 echo -e "${BLACK_BG}\c"
@@ -62,6 +67,30 @@ if [[ -d "$STEAM_HH_DIR" ]]; then
     done
 fi
 
+# Scan and copy from Doom+Doom2 GOG directory
+if [[ -d "$GOG_DOOM_DIR" ]]; then
+    steam_detected=true
+    for wad in "${DOOM_WADS[@]}"; do
+        if [[ -f "$GOG_DOOM_DIR/$wad" && ! -f "$WAD_DIR/$wad" ]]; then
+            echo "Copying $wad from GOG to local folder..."
+            cp "$GOG_DOOM_DIR/$wad" "$WAD_DIR/"
+            files_copied=true
+        fi
+    done
+fi
+
+# Scan and copy from Heretic+Hexen GOG directory
+if [[ -d "$GOG_HH_DIR" ]]; then
+    steam_detected=true
+    for wad in "${HH_WADS[@]}"; do
+        if [[ -f "$GOG_HH_DIR/$wad" && ! -f "$HH_DIR/$wad" ]]; then
+            echo "Copying $wad from GOG to local folder..."
+            cp "$GOG_HH_DIR/$wad" "$HH_DIR/"
+            files_copied=true
+        fi
+    done
+fi
+
 # Check if any base WADs are already in the local directories
 local_wads_detected=false
 for wad in "${DOOM_WADS[@]}"; do
@@ -74,8 +103,8 @@ if [[ "$local_wads_detected" == false ]]; then
 fi
 
 # Warnings and pauses before launching menu
-if [[ "$steam_detected" == false && "$local_wads_detected" == false ]]; then
-    echo -e "${RED}Warning: Steam installation folders not detected, and no base WADs found locally.${RESET}"
+if [[ "$steam_detected" == false && "$gog_detected" == false && "$local_wads_detected" == false ]]; then
+    echo -e "${RED}Warning: Steam or GOG installation folders weren't detected, and no base WADs were found locally.${RESET}"
     echo "Please ensure you manually copy your base WADs into:"
     echo " - $WAD_DIR"
     echo " - $HH_DIR"
@@ -146,6 +175,7 @@ EOF
     main_options=(
         "Doom + Doom II"
         "Heretic + Hexen"
+        "Configure Game Engine"
     )
 
     # Print the main menu list
@@ -166,7 +196,7 @@ EOF
         continue # Refresh menu instead of exiting
     elif [[ "$main_choice" =~ ^[0-9]+$ ]] && [ "$main_choice" -gt 0 ] && [ "$main_choice" -le "${#main_options[@]}" ]; then
         selected_main_action="${main_options[$((main_choice-1))]}"
-
+        
         case "$selected_main_action" in
             "Doom + Doom II")
                 # ==========================================
@@ -191,14 +221,16 @@ EOF
                     doom_options=()
 
                     # Base games and expansions
-                    [[ -f "$WAD_DIR/doom.wad" ]] && doom_options+=("Play DOOM (doom.wad)")
-                    [[ -f "$WAD_DIR/doom2.wad" ]] && doom_options+=("Play DOOM II (doom2.wad)")
-                    [[ -f "$WAD_DIR/plutonia.wad" ]] && doom_options+=("Play Plutonia (plutonia.wad)")
-                    [[ -f "$WAD_DIR/tnt.wad" ]] && doom_options+=("Play TNT Evilution (tnt.wad)")
-                    [[ -f "$WAD_DIR/doom.wad" && -f "$WAD_DIR/sigil.wad" ]] && doom_options+=("Play SIGIL (sigil.wad)")
-                    [[ -f "$WAD_DIR/doom.wad" && -f "$WAD_DIR/sigil2.wad" ]] && doom_options+=("Play SIGIL II (sigil2.wad)")
-                    [[ -f "$WAD_DIR/doom2.wad" && -f "$WAD_DIR/nerve.wad" ]] && doom_options+=("Play No Rest for the Living (nerve.wad)")
-                    [[ -f "$WAD_DIR/doom2.wad" && -f "$WAD_DIR/id1.wad" ]] && doom_options+=("Play Legacy of Rust (id1.wad)")
+                    [[ -f "$WAD_DIR/doom.wad" ]] && doom_options+=("Play DOOM ")
+                    [[ -f "$WAD_DIR/doom2.wad" ]] && doom_options+=("Play DOOM II ")
+                    [[ -f "$WAD_DIR/plutonia.wad" ]] && doom_options+=("Play Plutonia ")
+                    [[ -f "$WAD_DIR/tnt.wad" ]] && doom_options+=("Play TNT Evilution ")
+                    [[ -f "$WAD_DIR/doom2.wad" && -f "$WAD_DIR/masterlevels.wad" ]] && doom_options+=("Play Masterlevels for Doom II ")
+                    [[ -f "$WAD_DIR/doom.wad" && -f "$WAD_DIR/sigil.wad" ]] && doom_options+=("Play SIGIL ")
+                    [[ -f "$WAD_DIR/doom.wad" && -f "$WAD_DIR/sigil2.wad" ]] && doom_options+=("Play SIGIL II ")
+                    [[ -f "$WAD_DIR/doom2.wad" && -f "$WAD_DIR/nerve.wad" ]] && doom_options+=("Play No Rest for the Living ")
+                    # Crispy Doom doesn't support the Legacy of Rust Episode
+                    #[[ -f "$WAD_DIR/doom2.wad" && -f "$WAD_DIR/id1.wad" ]] && doom_options+=("Play Legacy of Rust (id1.wad)")
 
                     # Custom WAD sub-menus
                     doom_options+=("DOOM 1 Custom WADs Menu")
@@ -220,14 +252,15 @@ EOF
                         selected_doom_action="${doom_options[$((doom_choice-1))]}"
 
                         case "$selected_doom_action" in
-                            "Play DOOM (doom.wad)") echo "Launching DOOM..."; crispy-doom -iwad "$WAD_DIR/doom.wad" ;;
-                            "Play DOOM II (doom2.wad)") echo "Launching DOOM II..."; crispy-doom -iwad "$WAD_DIR/doom2.wad" ;;
-                            "Play Plutonia (plutonia.wad)") echo "Launching Plutonia..."; crispy-doom -iwad "$WAD_DIR/plutonia.wad" ;;
-                            "Play TNT Evilution (tnt.wad)") echo "Launching TNT Evilution..."; crispy-doom -iwad "$WAD_DIR/tnt.wad" ;;
-                            "Play SIGIL (sigil.wad)") echo "Launching SIGIL..."; crispy-doom -iwad "$WAD_DIR/doom.wad" -file "$WAD_DIR/sigil.wad" ;;
-                            "Play SIGIL II (sigil2.wad)") echo "Launching SIGIL II..."; crispy-doom -iwad "$WAD_DIR/doom.wad" -file "$WAD_DIR/sigil2.wad" ;;
-                            "Play No Rest for the Living (nerve.wad)") echo "Launching No Rest for the Living..."; crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$WAD_DIR/nerve.wad" ;;
-                            "Play Legacy of Rust (id1.wad)") echo "Launching Legacy of Rust..."; crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$WAD_DIR/id1.wad" ;;
+                            "Play DOOM ") echo "Launching DOOM..."; ./crispy-doom -iwad "$WAD_DIR/doom.wad" ;;
+                            "Play DOOM II ") echo "Launching DOOM II..."; ./crispy-doom -iwad "$WAD_DIR/doom2.wad" ;;
+                            "Play Plutonia ") echo "Launching Plutonia..."; ./crispy-doom -iwad "$WAD_DIR/plutonia.wad" ;;
+                            "Play TNT Evilution ") echo "Launching TNT Evilution..."; ./crispy-doom -iwad "$WAD_DIR/tnt.wad" ;;
+                            "Play Masterlevels for Doom II ") echo "Launching Masterlevels..."; ./crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$WAD_DIR/masterlevels.wad" ;;
+                            "Play SIGIL ") echo "Launching SIGIL..."; ./crispy-doom -iwad "$WAD_DIR/doom.wad" -file "$WAD_DIR/sigil.wad" ;;
+                            "Play SIGIL II ") echo "Launching SIGIL II..."; ./crispy-doom -iwad "$WAD_DIR/doom.wad" -file "$WAD_DIR/sigil2.wad" ;;
+                            "Play No Rest for the Living ") echo "Launching No Rest for the Living..."; ./crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$WAD_DIR/nerve.wad" ;;
+                           # "Play Legacy of Rust (id1.wad)") echo "Launching Legacy of Rust..."; ./crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$WAD_DIR/id1.wad" ;;
 
                             "DOOM 1 Custom WADs Menu")
                                 while true; do
@@ -253,7 +286,7 @@ EOF
                                         selected_wad="${wad_files[$((custom_choice-1))]}"
                                         if [[ -f "$WAD_DIR/doom.wad" ]]; then
                                             echo "Launching $(basename "$selected_wad")..."
-                                            crispy-doom -iwad "$WAD_DIR/doom.wad" -file "$selected_wad"
+                                            ./crispy-doom -iwad "$WAD_DIR/doom.wad" -file "$selected_wad"
                                         else
                                             echo -e "${RED}Error: doom.wad is missing. Press [Enter].${RESET}"; read
                                         fi
@@ -287,7 +320,7 @@ EOF
                                         selected_wad="${wad_files[$((custom_choice-1))]}"
                                         if [[ -f "$WAD_DIR/doom2.wad" ]]; then
                                             echo "Launching $(basename "$selected_wad")..."
-                                            crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$selected_wad"
+                                            ./crispy-doom -iwad "$WAD_DIR/doom2.wad" -file "$selected_wad"
                                         else
                                             echo -e "${RED}Error: doom2.wad is missing. Press [Enter].${RESET}"; read
                                         fi
@@ -303,6 +336,10 @@ EOF
                     fi
                 done
                 ;;
+
+           "Configure Game Engine")
+            echo "Launching Setup..."; ./crispy-setup ;;
+            
 
             "Heretic + Hexen")
                 # ==========================================
@@ -334,12 +371,13 @@ EOF
                     hh_options=()
 
                     # Base games and expansions grouped logically
-                    [[ -f "$HH_DIR/heretic.wad" ]] && hh_options+=("Play Heretic (heretic.wad)")
-                    [[ -f "$HH_DIR/heretic.wad" && -f "$HH_DIR/heretic_fr.wad" ]] && hh_options+=("Play Faith Renewed (heretic_fr.wad)")
+                    [[ -f "$HH_DIR/heretic.wad" ]] && hh_options+=("Play Heretic ")
+                    [[ -f "$HH_DIR/heretic.wad" && -f "$HH_DIR/heretic_fr.wad" ]] && hh_options+=("Play Faith Renewed ")
 
-                    [[ -f "$HH_DIR/hexen.wad" ]] && hh_options+=("Play Hexen (hexen.wad)")
-                    [[ -f "$HH_DIR/hexen.wad" && -f "$HH_DIR/hexdd.wad" ]] && hh_options+=("Play Deathkings of the Dark Citadel (hexdd.wad)")
-                    [[ -f "$HH_DIR/hexen.wad" && -f "$HH_DIR/hexen_vog.wad" ]] && hh_options+=("Play Vestiges of Grandeur (hexen_vog.wad)")
+                    [[ -f "$HH_DIR/hexen.wad" ]] && hh_options+=("Play Hexen ")
+                    [[ -f "$HH_DIR/hexen.wad" && -f "$HH_DIR/hexdd.wad" ]] && hh_options+=("Play Deathkings of the Dark Citadel ")
+                    # Crispy Doom doesn't support the Vestiges of Grandeur episode
+                    #[[ -f "$HH_DIR/hexen.wad" && -f "$HH_DIR/hexen_vog.wad" ]] && hh_options+=("Play Vestiges of Grandeur (hexen_vog.wad)")
 
                     # Custom WAD sub-menus
                     hh_options+=("Heretic Custom WADs Menu")
@@ -361,12 +399,12 @@ EOF
                         selected_hh_action="${hh_options[$((hh_choice-1))]}"
 
                         case "$selected_hh_action" in
-                            "Play Heretic (heretic.wad)") echo "Launching Heretic..."; crispy-heretic -iwad "$HH_DIR/heretic.wad" ;;
-                            "Play Faith Renewed (heretic_fr.wad)") echo "Launching Faith Renewed..."; crispy-heretic -iwad "$HH_DIR/heretic.wad" -file "$HH_DIR/heretic_fr.wad" ;;
+                            "Play Heretic ") echo "Launching Heretic..."; ./crispy-heretic -iwad "$HH_DIR/heretic.wad" ;;
+                            "Play Faith Renewed ") echo "Launching Faith Renewed..."; ./crispy-heretic -iwad "$HH_DIR/heretic.wad" -file "$HH_DIR/heretic_fr.wad" ;;
 
-                            "Play Hexen (hexen.wad)") echo "Launching Hexen..."; crispy-hexen -iwad "$HH_DIR/hexen.wad" ;;
-                            "Play Deathkings of the Dark Citadel (hexdd.wad)") echo "Launching Deathkings..."; crispy-hexen -iwad "$HH_DIR/hexen.wad" -file "$HH_DIR/hexdd.wad" ;;
-                            "Play Vestiges of Grandeur (hexen_vog.wad)") echo "Launching Vestiges of Grandeur..."; crispy-hexen -iwad "$HH_DIR/hexen.wad" -file "$HH_DIR/hexen_vog.wad" ;;
+                            "Play Hexen ") echo "Launching Hexen..."; ./crispy-hexen -iwad "$HH_DIR/hexen.wad" ;;
+                            "Play Deathkings of the Dark Citadel ") echo "Launching Deathkings..."; ./crispy-hexen -iwad "$HH_DIR/hexen.wad" -file "$HH_DIR/hexdd.wad" ;;
+                           # "Play Vestiges of Grandeur (hexen_vog.wad)") echo "Launching Vestiges of Grandeur..."; ./crispy-hexen -iwad "$HH_DIR/hexen.wad" -file "$HH_DIR/hexen_vog.wad" ;;
 
                             "Heretic Custom WADs Menu")
                                 while true; do
@@ -392,7 +430,7 @@ EOF
                                         selected_wad="${wad_files[$((custom_choice-1))]}"
                                         if [[ -f "$HH_DIR/heretic.wad" ]]; then
                                             echo "Launching $(basename "$selected_wad")..."
-                                            crispy-heretic -iwad "$HH_DIR/heretic.wad" -file "$selected_wad"
+                                            ./crispy-heretic -iwad "$HH_DIR/heretic.wad" -file "$selected_wad"
                                         else
                                             echo -e "${RED}Error: heretic.wad is missing. Press [Enter].${RESET}"; read
                                         fi
@@ -426,7 +464,7 @@ EOF
                                         selected_wad="${wad_files[$((custom_choice-1))]}"
                                         if [[ -f "$HH_DIR/hexen.wad" ]]; then
                                             echo "Launching $(basename "$selected_wad")..."
-                                            crispy-hexen -iwad "$HH_DIR/hexen.wad" -file "$selected_wad"
+                                            ./crispy-hexen -iwad "$HH_DIR/hexen.wad" -file "$selected_wad"
                                         else
                                             echo -e "${RED}Error: hexen.wad is missing. Press [Enter].${RESET}"; read
                                         fi
